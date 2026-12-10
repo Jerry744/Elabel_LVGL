@@ -1,6 +1,8 @@
 #ifndef ELABEL_UI_LOCALE_H
 #define ELABEL_UI_LOCALE_H
 
+#include "lvgl.h"
+
 #define UI_LOCALE_ZH 1
 
 LV_IMG_DECLARE(ui_img_activate1_ch_png);
