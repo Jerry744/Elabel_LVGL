@@ -1,1 +1,19 @@
-# Elabel_LVGL
+# Elabel LVGL UI
+
+Elabel 固件界面和 SquareLine 设计素材统一在 `main` 维护。固件仓库用 Git 子模块 `components/elabel_ui` 锁定一个提交，中英文构建使用同一份提交。
+
+| 内容 | 位置 |
+| --- | --- |
+| 共用页面、组件和公开接口 | `firmware/` |
+| 两种固件都需要的图片、字体 | `firmware/images/`、`firmware/fonts/` |
+| 英文文案、布局参数和图片 | `i18n/en/firmware/` |
+| 中文文案、布局参数和图片 | `i18n/zh/firmware/` |
+| 对应语言的 SquareLine 工程和原始素材 | `i18n/en/squareline/`、`i18n/zh/squareline/` |
+
+固件根据版本头中的 `LANGUAGE` 选择 `en` 或 `zh`，编译共用页面、图片和字体，再加入对应语言的图片。`unused-images/` 保留迁移时已有、当前页面未引用的导出图片。
+
+页面行为在 `firmware/screens/` 修改。文案、图片关联、字体选择和语言相关布局集中在各语言的 `ui_locale.h`。英文固件也需要共用中文字体，用于显示任务名等动态内容。
+
+用对应目录的 `.sll` 打开 SquareLine 工程。导出到临时目录，再将选定的图片或设计变更同步到固件的共用或语言目录，避免整目录覆盖固件源码。两个设计工程保留各自的素材和历史备份，固件 CMake 只读取上表中的固件目录。
+
+首次迁移以 Elabel M6 集成提交 `aec01d3c` 已使用的 UI 为准。SquareLine 工程分别来自旧英文分支 `652c70e` 和旧中文分支 `6280974`。

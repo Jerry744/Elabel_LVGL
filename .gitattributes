@@ -1,0 +1,6 @@
+firmware/**/images/*.c -diff
+firmware/**/unused-images/*.c -diff
+firmware/fonts/*.c -diff
+i18n/**/images/*.c -diff
+i18n/**/unused-images/*.c -diff
+i18n/**/squareline/assets/ui_font_*.c -diff
