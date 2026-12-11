@@ -12,7 +12,7 @@ Elabel 固件界面和 SquareLine 设计素材统一在 `main` 维护。固件�
 
 固件根据版本头中的 `LANGUAGE` 选择 `en` 或 `zh`，编译共用页面、图片和字体，再加入对应语言的图片。`unused-images/` 保留迁移时已有、当前页面未引用的导出图片。
 
-Todo 右上角的 Wi-Fi 和月亮图标共用 `firmware/components/ui_todo_status.c`，在那里维护位图及位置。组件接收固件传入的状态，SquareLine 导出时保留该组件。
+Todo 右上角的 Wi-Fi 和月亮图标共用 `firmware/components/ui_todo_status.c`，在那里维护位图及位置。组件接收固件传入的同步中和睡眠状态，SquareLine 导出时保留该组件。
 
 页面行为在 `firmware/screens/` 修改。文案、图片关联、字体选择和语言相关布局集中在各语言的 `ui_locale.h`。英文固件也需要共用中文字体，用于显示任务名等动态内容。
 

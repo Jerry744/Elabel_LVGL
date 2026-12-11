@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 /* Called with the GUI lock held on the shared Todo screen. */
-bool ui_todo_status_set(lv_obj_t *screen, bool server_connected, bool sleeping);
+bool ui_todo_status_set(lv_obj_t *screen, bool syncing, bool sleeping);
 
 #ifdef __cplusplus
 }

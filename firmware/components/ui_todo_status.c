@@ -65,10 +65,10 @@ static bool set_icon(lv_obj_t *screen, lv_obj_t **slot, const lv_img_dsc_t *imag
     return true;
 }
 
-bool ui_todo_status_set(lv_obj_t *screen, bool server_connected, bool sleeping)
+bool ui_todo_status_set(lv_obj_t *screen, bool syncing, bool sleeping)
 {
     /* The two fixed slots fit in the right rail beside the task outlines. */
-    const bool wifi_ready = set_icon(screen, &wifi_icon, &wifi_image, -14, 2, server_connected);
+    const bool wifi_ready = set_icon(screen, &wifi_icon, &wifi_image, -14, 2, syncing);
     const bool moon_ready = set_icon(screen, &moon_icon, &moon_image, -1, 1, sleeping);
     return wifi_ready && moon_ready;
 }
