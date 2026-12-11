@@ -60,6 +60,9 @@ static bool set_icon(lv_obj_t *screen, lv_obj_t **slot, const lv_img_dsc_t *imag
     if (!*slot) return false;
     lv_obj_add_event_cb(*slot, clear_icon_slot, LV_EVENT_DELETE, slot);
     lv_img_set_src(*slot, image);
+    /* The opaque backing keeps the glyph legible over a selected row. */
+    lv_obj_set_style_bg_color(*slot, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(*slot, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_img_recolor(*slot, lv_color_black(), LV_PART_MAIN);
     lv_obj_align(*slot, LV_ALIGN_TOP_RIGHT, x, y);
     return true;
@@ -67,8 +70,8 @@ static bool set_icon(lv_obj_t *screen, lv_obj_t **slot, const lv_img_dsc_t *imag
 
 bool ui_todo_status_set(lv_obj_t *screen, bool syncing, bool sleeping)
 {
-    /* The two fixed slots fit in the right rail beside the task outlines. */
-    const bool wifi_ready = set_icon(screen, &wifi_icon, &wifi_image, -14, 2, syncing);
-    const bool moon_ready = set_icon(screen, &moon_icon, &moon_image, -1, 1, sleeping);
+    /* Keep both slots on the visible side of the Todo progress rail. */
+    const bool wifi_ready = set_icon(screen, &wifi_icon, &wifi_image, -50, 2, syncing);
+    const bool moon_ready = set_icon(screen, &moon_icon, &moon_image, -34, 1, sleeping);
     return wifi_ready && moon_ready;
 }
