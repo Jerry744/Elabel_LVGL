@@ -5,6 +5,105 @@
 #include "../ui.h"
 #include "ui_locale.h"
 
+/* The localized empty-state artwork reserves room for two digits on its
+ * subtitle row. For wider counts, reuse its original text on a lower row. */
+#if UI_LOCALE_ZH
+static const lv_area_t count_prefix = {104, 65, 157, 88};
+static const lv_area_t count_suffix = {198, 65, 227, 88};
+#else
+static const lv_area_t count_prefix = {0, 0, -1, 0};
+static const lv_area_t count_suffix = {121, 65, 238, 88};
+#endif
+
+#define COUNT_WORD_GAP 4
+#define COUNT_WIDE_ROW_CENTER_Y 100
+#define COUNT_WIDE_ROW_WIDTH 220
+
+static bool count_needs_wide_row(lv_obj_t *label)
+{
+    const lv_font_t *font = lv_obj_get_style_text_font(label, LV_PART_MAIN);
+    return lv_obj_get_width(label) > 2 * lv_font_get_glyph_width(font, '0', 0);
+}
+
+static lv_coord_t count_prefix_space(void)
+{
+    return UI_LOCALE_ZH ? lv_area_get_width(&count_prefix) + COUNT_WORD_GAP : 0;
+}
+
+static bool count_fits_on_one_row(lv_obj_t *label)
+{
+    return count_prefix_space() + lv_obj_get_width(label) + COUNT_WORD_GAP +
+           lv_area_get_width(&count_suffix) <= COUNT_WIDE_ROW_WIDTH;
+}
+
+static void arrange_today_count(lv_event_t *event)
+{
+    lv_obj_t *label = lv_event_get_target(event);
+    if (count_needs_wide_row(label)) {
+        const bool one_row = count_fits_on_one_row(label);
+        const lv_coord_t prefix = one_row ? count_prefix_space() : 0;
+        const lv_coord_t suffix = one_row || UI_LOCALE_ZH ?
+                                  COUNT_WORD_GAP + lv_area_get_width(&count_suffix) : 0;
+        const lv_coord_t page_height = lv_obj_get_height(lv_obj_get_parent(label));
+        lv_obj_set_pos(label, (prefix - suffix) / 2, COUNT_WIDE_ROW_CENTER_Y - page_height / 2);
+    } else {
+        lv_obj_set_pos(label, UI_TODAY_TASK_COUNT_X, UI_TODAY_TASK_COUNT_Y);
+    }
+    lv_obj_invalidate(ui_Notask);
+}
+
+static void draw_count_word(lv_draw_ctx_t *draw, const lv_area_t *artwork,
+                            const lv_area_t *word, lv_coord_t x, lv_coord_t y)
+{
+    lv_area_t region = *word;
+    lv_area_move(&region, x - word->x1, y - word->y1);
+    lv_area_t clip;
+    if (!_lv_area_intersect(&clip, draw->clip_area, &region)) return;
+
+    lv_area_t moved_artwork = *artwork;
+    lv_area_move(&moved_artwork, x - artwork->x1 - word->x1, y - artwork->y1 - word->y1);
+    lv_draw_img_dsc_t descriptor;
+    lv_draw_img_dsc_init(&descriptor);
+    const lv_area_t *previous_clip = draw->clip_area;
+    draw->clip_area = &clip;
+    lv_draw_img(draw, &descriptor, &moved_artwork, &UI_IMAGE_NO_TASK_COUNT);
+    draw->clip_area = previous_clip;
+}
+
+static void draw_wide_today_count(lv_event_t *event)
+{
+    if (!count_needs_wide_row(ui_TodayTaskCount)) return;
+
+    lv_draw_ctx_t *draw = lv_event_get_draw_ctx(event);
+    lv_area_t artwork, number;
+    lv_obj_get_coords(lv_event_get_target(event), &artwork);
+    lv_obj_get_coords(ui_TodayTaskCount, &number);
+
+    lv_area_t old_row = {UI_LOCALE_ZH ? count_prefix.x1 : count_suffix.x1,
+                         count_suffix.y1, count_suffix.x2, count_suffix.y2};
+    lv_area_move(&old_row, artwork.x1, artwork.y1);
+    lv_draw_rect_dsc_t blank;
+    lv_draw_rect_dsc_init(&blank);
+    blank.bg_color = lv_color_white();
+    blank.bg_opa = LV_OPA_COVER;
+    lv_draw_rect(draw, &blank, &old_row);
+
+    const lv_coord_t word_y = artwork.y1 + COUNT_WIDE_ROW_CENTER_Y - 12;
+    const bool one_row = count_fits_on_one_row(ui_TodayTaskCount);
+    if (UI_LOCALE_ZH) {
+        const lv_coord_t prefix_x = one_row ? number.x1 - count_prefix_space() : artwork.x1 + count_prefix.x1;
+        const lv_coord_t prefix_y = one_row ? word_y : artwork.y1 + count_prefix.y1;
+        draw_count_word(draw, &artwork, &count_prefix, prefix_x, prefix_y);
+    }
+    if (one_row || UI_LOCALE_ZH) {
+        draw_count_word(draw, &artwork, &count_suffix, number.x2 + 1 + COUNT_WORD_GAP, word_y);
+    } else {
+        /* Leave the English suffix to the right of the illustration. */
+        const lv_coord_t suffix_x = artwork.x1 + 86;
+        draw_count_word(draw, &artwork, &count_suffix, suffix_x, artwork.y1 + count_suffix.y1);
+    }
+}
+
 void ui_TaskScreen_screen_init(void)
 {
     ui_TaskScreen = lv_obj_create(NULL);
@@ -246,6 +345,8 @@ void ui_TaskScreen_screen_init(void)
     lv_obj_set_align(ui_TodayTaskCount, LV_ALIGN_CENTER);
     lv_label_set_text(ui_TodayTaskCount, "0");
     lv_obj_set_style_text_font(ui_TodayTaskCount, &lv_font_montserrat_20, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_event_cb(ui_TodayTaskCount, arrange_today_count, LV_EVENT_SIZE_CHANGED, NULL);
+    lv_obj_add_event_cb(ui_Notask, draw_wide_today_count, LV_EVENT_DRAW_POST, NULL);
 
     ui_NotaskTip1 = lv_img_create(ui_NoTaskContainer);
     lv_img_set_src(ui_NotaskTip1, &ui_img_tips1_png);
