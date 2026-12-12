@@ -57,8 +57,21 @@ def patch_font(source, digits):
     old_bytes = bitmap(source)
     new_bytes = bytearray()
 
+    # LVGL advances are stored in sixteenths of a pixel, while placement is
+    # pixel-aligned. Use the middle proportional width as the target density.
+    # Leave an ink gap where the original tabular cell had room for one.
+    old_advances = sorted((glyph[1] + 8) // 16 for glyph in descriptors[begin:end])
+    typical = (old_advances[4] + old_advances[5] + 1) // 2
+    native = (digits[0][0][0] + 8) // 16
+    widest = max(metrics[1] for metrics, _ in digits)
+    cell = min(native, max(typical, widest + 1))
+    shift = (native - cell + 1) // 2
+
     for index, (metrics, pixels) in enumerate(digits, begin):
-        descriptors[index] = [old_start + len(new_bytes), *metrics]
+        _, width, height, x, y = metrics
+        if cell != native:
+            x = max(0, min(x - shift, cell - width))
+        descriptors[index] = [old_start + len(new_bytes), cell * 16, width, height, x, y]
         new_bytes.extend(base64.b64decode(pixels, validate=True))
 
     delta = len(new_bytes) - (old_end - old_start)
